@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>قياس سرعة الإنترنت</title>
+<style>
+:root{
+  --bg:#0b1220; --bg2:#0f1830; --card:#16213c; --card2:#1b2a4a; --text:#f1f5f9;
+  --muted:#94a3b8; --line:#263754; --accent:#2dd4bf; --accent2:#38bdf8;
+  --warn:#facc15; --danger:#f87171; --good:#4ade80; --radius:18px;
+}
+html[data-theme="light"]{
+  --bg:#eef2f7; --bg2:#e2e8f0; --card:#ffffff; --card2:#f1f5f9; --text:#0f172a;
+  --muted:#64748b; --line:#dbe3ee; --accent:#0d9488; --accent2:#0284c7;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,"Segoe UI",Roboto,"Noto Sans Arabic",sans-serif;
+  background:linear-gradient(180deg,var(--bg2),var(--bg) 220px);color:var(--text);
+  min-height:100vh;padding-bottom:86px}
+header{padding:20px 18px 6px;display:flex;align-items:center;gap:12px}
+header .logo{width:44px;height:44px;border-radius:13px;background:var(--card);
+  border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--accent)}
+header h1{font-size:20px;margin:0}
+header p{margin:2px 0 0;color:var(--muted);font-size:12.5px}
+main{padding:10px 16px 20px;max-width:560px;margin:0 auto}
+.screen{display:none}.screen.active{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px;margin:12px 0;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.conn{display:flex;flex-wrap:wrap;gap:8px;font-size:12.5px;color:var(--muted)}
+.conn b{color:var(--text);font-weight:600}
+.chip{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:5px 11px}
+.server-card{display:flex;align-items:center;gap:12px}
+.cc{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#04202b;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none}
+.server-card .info{flex:1;min-width:0}
+.server-card .name{font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.server-card .sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:14px;
+  padding:12px 18px;font-size:15px;font-weight:700;transition:transform .08s,opacity .2s}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.45;cursor:default}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#04202b;width:100%;padding:16px;font-size:17px}
+.btn-ghost{background:var(--card2);color:var(--text);border:1px solid var(--line)}
+.btn-danger{background:transparent;color:var(--danger);border:1px solid var(--danger);width:100%;padding:15px}
+.btn-small{padding:9px 14px;font-size:13.5px;border-radius:11px;flex:none}
+.gauge-wrap{text-align:center;padding:6px 0 0}
+.gauge{position:relative;width:min(320px,86vw);margin:0 auto}
+.gauge svg{width:100%;height:auto;display:block}
+.gauge .val{position:absolute;inset-inline:0;top:44%;text-align:center}
+.gauge .num{font-size:56px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.gauge .unit{color:var(--muted);font-size:14px;margin-top:4px}
+.phase{text-align:center;color:var(--accent);font-weight:700;font-size:15px;min-height:22px;margin-top:2px}
+.progress{height:6px;background:var(--card2);border-radius:99px;overflow:hidden;margin:12px 4px 2px}
+.progress>div{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px;transition:width .25s}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.stat .lbl{color:var(--muted);font-size:12.5px;display:flex;align-items:center;gap:6px}
+.stat .v{font-size:26px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
+.stat .v small{font-size:12px;color:var(--muted);font-weight:600}
+.stat.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.error{display:none;background:rgba(248,113,113,.12);border:1px solid var(--danger);
+  color:var(--danger);border-radius:14px;padding:13px 15px;margin:12px 0;font-size:14px;line-height:1.6}
+.error.show{display:block}
+.row{display:flex;gap:10px}.row>*{flex:1}
+h2{font-size:17px;margin:16px 2px 4px}
+input,select{width:100%;padding:13px 14px;border-radius:13px;border:1px solid var(--line);
+  background:var(--card);color:var(--text);font-size:15px;font-family:inherit;margin:6px 0}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.srv{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);
+  border-radius:16px;padding:13px 14px;margin:10px 0;cursor:pointer}
+.srv.selected{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.srv .info{flex:1;min-width:0}
+.srv .name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srv .sub{color:var(--muted);font-size:12px;margin-top:2px}
+.ping{font-weight:800;font-variant-numeric:tabular-nums;font-size:14px;text-align:center;min-width:64px}
+.ping small{display:block;color:var(--muted);font-weight:600;font-size:10.5px}
+.ping.good{color:var(--good)}.ping.mid{color:var(--warn)}.ping.bad{color:var(--danger)}.ping.none{color:var(--muted)}
+.star{background:none;border:none;font-size:21px;color:var(--muted);padding:4px 6px;flex:none}
+.star.on{color:var(--warn)}
+.del{background:none;border:none;font-size:17px;color:var(--danger);padding:4px 6px;flex:none}
+.check{color:var(--accent);font-weight:900;font-size:18px;flex:none;width:20px;text-align:center}
+.switch-row{display:flex;align-items:center;gap:12px}
+.switch-row .info{flex:1}
+.switch{position:relative;width:54px;height:31px;flex:none}
+.switch input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer;z-index:2}
+.switch .track{position:absolute;inset:0;background:var(--card2);border:1px solid var(--line);border-radius:99px;transition:.2s}
+.switch .track:after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:23px;height:23px;
+  border-radius:50%;background:var(--muted);transition:.2s}
+.switch input:checked+.track{background:var(--accent)}
+.switch input:checked+.track:after{transform:translateX(-23px);background:#04202b}
+html[dir="ltr"] .switch input:checked+.track:after{transform:translateX(23px)}
+.hist-item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
+.hist-item .top{display:flex;justify-content:space-between;color:var(--muted);font-size:12.5px;gap:8px}
+.hist-nums{display:flex;gap:16px;margin-top:8px;flex-wrap:wrap;font-size:14px}
+.hist-nums b{font-size:17px;font-variant-numeric:tabular-nums}
+.empty{text-align:center;color:var(--muted);padding:38px 16px;line-height:1.8}
+nav{position:fixed;bottom:0;inset-inline:0;background:var(--card);border-top:1px solid var(--line);
+  display:flex;padding:8px 6px calc(8px + env(safe-area-inset-bottom));z-index:10}
+nav button{flex:1;background:none;color:var(--muted);font-size:12px;font-weight:700;
+  display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px;border-radius:12px}
+nav button .ic{font-size:20px;line-height:1}
+nav button.active{color:var(--accent);background:var(--card2)}
+label.f{display:block;font-size:13px;color:var(--muted);margin-top:10px;font-weight:600}
+canvas#chart{width:100%;height:150px;display:block}
+.note{color:var(--muted);font-size:12.5px;line-height:1.7}
+.spin{display:inline-block;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">◔</div>
+  <div>
+    <h1 id="appTitle">قياس سرعة الإنترنت</h1>
+    <p id="appSub">SpeedTest Pro</p>
+  </div>
+</header>
+<main>
+  <!-- HOME -->
+  <section id="screen-home" class="screen active">
+    <div class="card">
+      <div class="conn" id="connInfo"><span class="chip" id="connLoading">…</span></div>
+    </div>
+    <div class="card server-card">
+      <div class="cc" id="curCC">--</div>
+      <div class="info">
+        <div class="name" id="curServerName">—</div>
+        <div class="sub" id="curServerSub">—</div>
+      </div>
+      <button class="btn-ghost btn-small" id="btnChangeServer"></button>
+    </div>
+    <div class="card">
+      <div class="gauge-wrap">
+        <div class="gauge">
+          <svg viewBox="0 0 300 190">
+            <path d="M 30 170 A 125 125 0 0 1 270 170" fill="none" stroke="var(--card2)" stroke-width="20" stroke-linecap="round"/>
+            <path id="gaugeArc" d="M 30 170 A 125 125 0 0 1 270 170" fill="none" stroke="url(#grad)" stroke-width="20"
+                  stroke-linecap="round" stroke-dasharray="393" stroke-dashoffset="393"/>
+            <defs>
+              <linearGradient id="grad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#2dd4bf"/><stop offset="0.6" stop-color="#38bdf8"/><stop offset="1" stop-color="#facc15"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div class="val"><div class="num" id="gaugeNum">0</div><div class="unit" id="gaugeUnit">Mbps</div></div>
+        </div>
+        <div class="phase" id="phaseLabel"></div>
+        <div class="progress"><div id="progressBar"></div></div>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat" id="statPing"><div class="lbl"><span class="dot" style="background:var(--warn)"></span><span data-i18n="ping"></span></div><div class="v" id="valPing">— <small>ms</small></div></div>
+      <div class="stat" id="statJitter"><div class="lbl"><span class="dot" style="background:#c084fc"></span><span data-i18n="jitter"></span></div><div class="v" id="valJitter">— <small>ms</small></div></div>
+      <div class="stat" id="statDown"><div class="lbl"><span class="dot" style="background:var(--accent)"></span><span data-i18n="download"></span></div><div class="v" id="valDown">—</div></div>
+      <div class="stat" id="statUp"><div class="lbl"><span class="dot" style="background:var(--accent2)"></span><span data-i18n="upload"></span></div><div class="v" id="valUp">—</div></div>
+    </div>
+    <div class="error" id="errorBox"></div>
+    <button class="btn-primary" id="btnStart"></button>
+    <button class="btn-danger" id="btnCancel" style="display:none"></button>
+    <div class="row" id="resultActions" style="display:none;margin-top:12px">
+      <button class="btn-ghost" id="btnShare"></button>
+      <button class="btn-ghost" id="btnCopy"></button>
+    </div>
+  </section>
+
+  <!-- SERVERS -->
+  <section id="screen-servers" class="screen">
+    <div class="card switch-row">
+      <div class="info">
+        <div style="font-weight:700" data-i18n="autoMode"></div>
+        <div class="note" data-i18n="autoModeSub"></div>
+      </div>
+      <label class="switch"><input type="checkbox" id="autoToggle"><span class="track"></span></label>
+    </div>
+    <input type="search" id="srvSearch">
+    <div class="filters">
+      <select id="srvCountry"></select>
+      <select id="srvSort">
+        <option value="ping"></option>
+        <option value="name"></option>
+        <option value="fav"></option>
+      </select>
+    </div>
+    <button class="btn-ghost" id="btnRefreshPings" style="width:100%"></button>
+    <div id="srvList"></div>
+    <h2 data-i18n="addCustom"></h2>
+    <div class="card">
+      <label class="f" data-i18n="srvName"></label><input id="csName">
+      <label class="f" data-i18n="srvCity"></label><input id="csCity">
+      <label class="f" data-i18n="srvCountry"></label><input id="csCountry">
+      <label class="f" data-i18n="srvUrl"></label><input id="csUrl" dir="ltr" placeholder="https://example.com/librespeed">
+      <p class="note" data-i18n="customNote"></p>
+      <div class="error" id="csError"></div>
+      <button class="btn-primary" id="btnAddCustom"></button>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="screen-history" class="screen">
+    <div class="card" id="chartCard" style="display:none">
+      <div style="font-weight:700;margin-bottom:8px" data-i18n="chartTitle"></div>
+      <canvas id="chart" width="1000" height="300"></canvas>
+      <div class="note"><span style="color:var(--accent)">●</span> <span data-i18n="download"></span>
+        &nbsp;<span style="color:var(--accent2)">●</span> <span data-i18n="upload"></span></div>
+    </div>
+    <div id="histList"></div>
+    <button class="btn-danger" id="btnClearHist" style="display:none"></button>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="screen-settings" class="screen">
+    <div class="card">
+      <label class="f" data-i18n="unit"></label>
+      <select id="setUnit"><option value="mbps">Mbps</option><option value="mbs">MB/s</option></select>
+      <label class="f" data-i18n="theme"></label>
+      <select id="setTheme"><option value="system"></option><option value="dark"></option><option value="light"></option></select>
+      <label class="f" data-i18n="language"></label>
+      <select id="setLang"><option value="ar">العربية</option><option value="en">English</option></select>
+      <label class="f" data-i18n="duration"></label>
+      <select id="setDuration"><option value="fast"></option><option value="standard"></option><option value="accurate"></option></select>
+    </div>
+    <div class="card">
+      <div style="font-weight:700" data-i18n="aboutTitle"></div>
+      <p class="note" data-i18n="aboutText"></p>
+    </div>
+  </section>
+</main>
+<nav>
+  <button data-screen="home" class="active"><span class="ic">◔</span><span data-i18n="navHome"></span></button>
+  <button data-screen="servers"><span class="ic">⇄</span><span data-i18n="navServers"></span></button>
+  <button data-screen="history"><span class="ic">☰</span><span data-i18n="navHistory"></span></button>
+  <button data-screen="settings"><span class="ic">⚙</span><span data-i18n="navSettings"></span></button>
+</nav>
+<script>
+"use strict";
+/* ================= i18n ================= */
+const I18N = {
+  ar:{title:"قياس سرعة الإنترنت",changeServer:"تغيير السيرفر",start:"ابدأ القياس",again:"قياس مجدداً",
+    cancel:"إلغاء",share:"مشاركة النتيجة",copy:"نسخ",ping:"البينغ",jitter:"الاهتزاز",
+    download:"التنزيل",upload:"الرفع",navHome:"الرئيسية",navServers:"السيرفرات",navHistory:"السجل",
+    navSettings:"الإعدادات",autoMode:"اختيار السيرفر تلقائياً",autoModeSub:"يختار السيرفر صاحب أقل بينغ قبل كل قياس",
+    searchPh:"ابحث عن مدينة أو دولة أو مزوّد…",allCountries:"كل الدول",sortPing:"الأقل بينغاً",
+    sortName:"الاسم",sortFav:"المفضلة أولاً",refreshPings:"تحديث بينغ السيرفرات",refreshing:"جارٍ قياس البينغ…",
+    addCustom:"إضافة سيرفر مخصص",srvName:"الاسم",srvCity:"المدينة",srvCountry:"الدولة",
+    srvUrl:"رابط السيرفر (LibreSpeed)",customNote:"أدخل رابط قاعدة سيرفر LibreSpeed، وسيتم التحقق منه قبل الحفظ.",
+    addBtn:"تحقق وإضافة",validating:"جارٍ التحقق…",customInvalid:"تعذّر الوصول إلى هذا السيرفر أو أنه ليس سيرفر LibreSpeed صالحاً.",
+    customExists:"هذا السيرفر موجود مسبقاً.",fillAll:"املأ جميع الحقول وأدخل رابطاً صحيحاً يبدأ بـ http",
+    auto:"تلقائي",manual:"يدوي",fav:"المفضلة",custom:"مخصص",unreachable:"غير متاح",
+    phasePing:"قياس البينغ…",phaseDown:"قياس سرعة التنزيل…",phaseUp:"قياس سرعة الرفع…",
+    phaseAuto:"البحث عن أفضل سيرفر…",phaseDone:"اكتمل القياس",ready:"جاهز للقياس",
+    errServer:"تعذّر الاتصال بالسيرفر المختار. تحقق من اتصالك أو جرّب سيرفراً آخر.",
+    errAuto:"لم يتم العثور على أي سيرفر متاح. تحقق من اتصالك بالإنترنت وحاول مجدداً.",
+    retry:"حاول مجدداً",chartTitle:"السرعة عبر الزمن",clearHist:"مسح كل السجل",
+    emptyHist:"لا توجد نتائج محفوظة بعد.\nابدأ أول قياس من الشاشة الرئيسية.",
+    unit:"وحدة السرعة",theme:"المظهر",language:"اللغة",duration:"مدة القياس",
+    themeSystem:"حسب النظام",themeDark:"داكن",themeLight:"فاتح",
+    durFast:"سريع",durStandard:"قياسي",durAccurate:"دقيق",
+    aboutTitle:"حول التطبيق",aboutText:"قياس حقيقي لسرعة الإنترنت عبر سيرفرات LibreSpeed العامة. النتائج تعتمد على السيرفر المختار وبُعده عنك؛ اختر أقرب سيرفر للحصول على أدق نتيجة لخطك.",
+    connType:"الاتصال",ip:"IP",isp:"المزوّد",loc:"الموقع",unknown:"غير معروف",
+    shareText:(d,u,p,j,s)=>"سرعة الإنترنت لدي: تنزيل "+d+"، رفع "+u+"، بينغ "+p+"ms، اهتزاز "+j+"ms (السيرفر: "+s+")",
+    confirmClear:"هل تريد مسح كل سجل النتائج؟",noServers:"لا توجد سيرفرات مطابقة لبحثك."},
+  en:{title:"Internet Speed Test",changeServer:"Change Server",start:"Start Test",again:"Test Again",
+    cancel:"Cancel",share:"Share Result",copy:"Copy",ping:"Ping",jitter:"Jitter",
+    download:"Download",upload:"Upload",navHome:"Home",navServers:"Servers",navHistory:"History",
+    navSettings:"Settings",autoMode:"Auto-select server",autoModeSub:"Picks the lowest-ping server before each test",
+    searchPh:"Search city, country or provider…",allCountries:"All countries",sortPing:"Lowest ping",
+    sortName:"Name",sortFav:"Favorites first",refreshPings:"Refresh server pings",refreshing:"Measuring pings…",
+    addCustom:"Add custom server",srvName:"Name",srvCity:"City",srvCountry:"Country",
+    srvUrl:"Server URL (LibreSpeed)",customNote:"Enter a LibreSpeed server base URL; it will be validated before saving.",
+    addBtn:"Validate & Add",validating:"Validating…",customInvalid:"Could not reach this server, or it is not a valid LibreSpeed server.",
+    customExists:"This server already exists.",fillAll:"Fill all fields and enter a valid URL starting with http",
+    auto:"Auto",manual:"Manual",fav:"Favorite",custom:"Custom",unreachable:"Unreachable",
+    phasePing:"Measuring ping…",phaseDown:"Measuring download…",phaseUp:"Measuring upload…",
+    phaseAuto:"Finding best server…",phaseDone:"Test complete",ready:"Ready to test",
+    errServer:"Could not connect to the selected server. Check your connection or try another server.",
+    errAuto:"No reachable server found. Check your internet connection and try again.",
+    retry:"Retry",chartTitle:"Speed over time",clearHist:"Clear all history",
+    emptyHist:"No saved results yet.\nRun your first test from the home screen.",
+    unit:"Speed unit",theme:"Theme",language:"Language",duration:"Test duration",
+    themeSystem:"System",themeDark:"Dark",themeLight:"Light",
+    durFast:"Fast",durStandard:"Standard",durAccurate:"Accurate",
+    aboutTitle:"About",aboutText:"Real internet speed measurement via public LibreSpeed servers. Results depend on the chosen server and its distance; pick the nearest server for the most accurate result for your line.",
+    connType:"Connection",ip:"IP",isp:"ISP",loc:"Location",unknown:"Unknown",
+    shareText:(d,u,p,j,s)=>"My internet speed: download "+d+", upload "+u+", ping "+p+"ms, jitter "+j+"ms (server: "+s+")",
+    confirmClear:"Clear all history?",noServers:"No servers match your search."}
+};
+
+/* ================= Servers (verified live 2026-12-28) ================= */
+function S(id,cityAr,cityEn,countryAr,countryEn,cc,provider,base,dl,ul){
+  return {id,cityAr,cityEn,countryAr,countryEn,cc,provider,base,dlPath:dl,ulPath:ul,pingPath:ul,custom:false};
+}
+const BUILTIN_SERVERS=[
+ S("fra-clouvider","فرانكفورت","Frankfurt","ألمانيا","Germany","DE","Clouvider","https://fra.speedtest.clouvider.net/backend","garbage.php","empty.php"),
+ S("fra-fs","فرانكفورت","Frankfurt","ألمانيا","Germany","DE","FS IT-Systeme","https://speed.fs-it.systems/","backend/garbage.php","backend/empty.php"),
+ S("ams-clouvider","أمستردام","Amsterdam","هولندا","Netherlands","NL","Clouvider","https://ams.speedtest.clouvider.net/backend","garbage.php","empty.php"),
+ S("ams-sharktech","أمستردام","Amsterdam","هولندا","Netherlands","NL","Sharktech","https://amsspeed.sharktech.net","backend/garbage.php","backend/empty.php"),
+ S("argalasti","أرغالاستي","Argalasti","اليونان","Greece","GR","Cosmote","https://argalasti.skoultsos.eu/","backend/garbage.php","backend/empty.php"),
+ S("belgrade","بلغراد","Belgrade","صربيا","Serbia","RS","SOX","https://speedtest1.sox.rs/librespeed/","backend/garbage.php","backend/empty.php"),
+ S("london","لندن","London","إنجلترا","England","GB","Clouvider","https://lon.speedtest.clouvider.net/backend","garbage.php","empty.php"),
+ S("poznan","بوزنان","Poznan","بولندا","Poland","PL","INEA","https://speedtest.kamilszczepanski.com","garbage.php","empty.php"),
+ S("prague-cesnet","براغ","Prague","التشيك","Czechia","CZ","CESNET","https://speedtest.cesnet.cz","backend/garbage.php","backend/empty.php"),
+ S("prague-turris","براغ","Prague","التشيك","Czechia","CZ","Turris","https://librespeed.turris.cz","backend/garbage.php","backend/empty.php"),
+ S("nyc","نيويورك","New York","الولايات المتحدة","United States","US","Clouvider","https://nyc.speedtest.clouvider.net/backend","garbage.php","empty.php"),
+ S("atlanta","أتلانتا","Atlanta","الولايات المتحدة","United States","US","Clouvider","https://atl.speedtest.clouvider.net/backend","garbage.php","empty.php"),
+ S("chicago","شيكاغو","Chicago","الولايات المتحدة","United States","US","Sharktech","https://chispeed.sharktech.net","backend/garbage.php","backend/empty.php"),
+ S("detroit","ديترويت","Detroit","الولايات المتحدة","United States","US","RackGenius","https://librespeed-dtw.rackgenius.com","backend/garbage.php","backend/empty.php"),
+ S("grandrapids","غراند رابيدز","Grand Rapids","الولايات المتحدة","United States","US","RackGenius","https://mispeed.rackgenius.com/","backend/garbage.php","backend/empty.php"),
+ S("denver","دنفر","Denver","الولايات المتحدة","United States","US","Sharktech","https://denspeed.sharktech.net","backend/garbage.php","backend/empty.php"),
+ S("lasvegas","لاس فيغاس","Las Vegas","الولايات المتحدة","United States","US","Sharktech","https://lasspeed.sharktech.net","backend/garbage.php","backend/empty.php"),
+ S("la-clouvider","لوس أنجلوس","Los Angeles","الولايات المتحدة","United States","US","Clouvider","https://la.speedtest.clouvider.net/backend","garbage.php","empty.php"),
+ S("la-sharktech","لوس أنجلوس","Los Angeles","الولايات المتحدة","United States","US","Sharktech","https://laxspeed.sharktech.net","backend/garbage.php","backend/empty.php")
+];
+
+/* ================= State ================= */
+const store={
+  get(k,d){try{const v=localStorage.getItem("stp_"+k);return v===null?d:JSON.parse(v);}catch(e){return d;}},
+  set(k,v){try{localStorage.setItem("stp_"+k,JSON.stringify(v));}catch(e){}}
+};
+let settings=Object.assign({unit:"mbps",theme:"system",lang:"ar",duration:"standard",auto:true},
+  store.get("settings",{}));
+let customServers=store.get("customServers",[]);
+let favorites=new Set(store.get("favorites",[]));
+let selectedId=store.get("selectedId","fra-clouvider");
+let history=store.get("history",[]);
+let pings=store.get("pings",{});           // id -> ms or null
+let lastResult=null;
+let testing=false, cancelled=false;
+let activeControllers=[], activeXhrs=[];
+const DURATIONS={fast:{down:6000,up:6000,streams:3},standard:{down:10000,up:10000,streams:4},
+                 accurate:{down:15000,up:15000,streams:5}};
+const $=id=>document.getElementById(id);
+const t=()=>I18N[settings.lang];
+const allServers=()=>BUILTIN_SERVERS.concat(customServers);
+const serverById=id=>allServers().find(s=>s.id===id)||BUILTIN_SERVERS[0];
+const joinUrl=(base,path)=>base.replace(/\/+$/,"")+"/"+path.replace(/^\/+/,"");
+const dlUrl=s=>joinUrl(s.base,s.dlPath), ulUrl=s=>joinUrl(s.base,s.ulPath), pingUrl=s=>joinUrl(s.base,s.pingPath);
+const city=s=>settings.lang==="ar"?s.cityAr:s.cityEn;
+const country=s=>settings.lang==="ar"?s.countryAr:s.countryEn;
+const srvLabel=s=>city(s)+"، "+country(s);
+function fmtSpeed(mbps){
+  if(mbps===null||mbps===undefined||isNaN(mbps))return "—";
+  const v=settings.unit==="mbs"?mbps/8:mbps;
+  return (v>=100?v.toFixed(0):v>=10?v.toFixed(1):v.toFixed(2));
+}
+const unitLabel=()=>settings.unit==="mbs"?"MB/s":"Mbps";
+const median=a=>{const s=[...a].sort((x,y)=>x-y);const m=Math.floor(s.length/2);
+  return s.length%2?s[m]:(s[m-1]+s[m])/2;};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ================= Measurement ================= */
+async function pingOnce(server,timeoutMs){
+  const ctrl=new AbortController();activeControllers.push(ctrl);
+  const timer=setTimeout(()=>ctrl.abort(),timeoutMs||5000);
+  const start=performance.now();
+  try{
+    const res=await fetch(pingUrl(server)+"?r="+Math.random(),{cache:"no-store",signal:ctrl.signal});
+    await res.text();
+    if(!res.ok)throw new Error("http "+res.status);
+    return performance.now()-start;
+  }finally{clearTimeout(timer);
+    activeControllers=activeControllers.filter(c=>c!==ctrl);}
+}
+async function measurePing(server,samples){
+  const times=[];
+  for(let i=0;i<samples;i++){
+    if(cancelled)throw new Error("cancelled");
+    times.push(await pingOnce(server,6000));
+  }
+  const usable=times.length>2?times.slice(1):times;   // discard first (TLS warm-up)
+  const ping=median(usable);
+  let jitter=0;
+  if(usable.length>1){
+    let sum=0;for(let i=1;i<usable.length;i++)sum+=Math.abs(usable[i]-usable[i-1]);
+    jitter=sum/(usable.length-1);
+  }
+  return {ping,jitter};
+}
+async function refreshPings(){
+  const servers=allServers();
+  let idx=0;
+  async function worker(){
+    while(idx<servers.length){
+      const s=servers[idx++];
+      try{await pingOnce(s,6000);pings[s.id]=Math.round(await pingOnce(s,6000));}
+      catch(e){pings[s.id]=null;}
+      renderServerList();
+    }
+  }
+  await Promise.all([worker(),worker(),worker(),worker(),worker(),worker()]);
+  store.set("pings",pings);
+}
+function speedFromSamples(samples,warmupMs){
+  if(samples.length<2)return 0;
+  const t0=samples[0].t;
+  const warm=samples.find(s=>s.t-t0>=warmupMs)||samples[0];
+  const last=samples[samples.length-1];
+  const dt=(last.t-warm.t)/1000;
+  if(dt<=0.2)return 0;
+  return ((last.bytes-warm.bytes)*8/dt)/1e6;   // Mbps
+}
+async function measureDownload(server,durMs,streams,onProgress){
+  const samples=[{t:performance.now(),bytes:0}];
+  let totalBytes=0, failures=0, successes=0;
+  const start=performance.now(), end=start+durMs;
+  const ticker=setInterval(()=>{
+    samples.push({t:performance.now(),bytes:totalBytes});
+    onProgress(speedFromSamples(samples,1500),Math.min(1,(performance.now()-start)/durMs));
+  },200);
+  async function stream(){
+    while(!cancelled&&performance.now()<end){
+      const ctrl=new AbortController();activeControllers.push(ctrl);
+      try{
+        const res=await fetch(dlUrl(server)+"?ckSize=25&r="+Math.random(),
+          {cache:"no-store",signal:ctrl.signal});
+        if(!res.ok||!res.body)throw new Error("http "+res.status);
+        successes++;
+        const reader=res.body.getReader();
+        while(!cancelled&&performance.now()<end){
+          const {done,value}=await reader.read();
+          if(done)break;
+          totalBytes+=value.length;
+        }
+        try{await reader.cancel();}catch(e){}
+      }catch(e){
+        if(cancelled||performance.now()>=end)break;
+        failures++;await sleep(300);
+      }finally{activeControllers=activeControllers.filter(c=>c!==ctrl);}
+    }
+  }
+  const workers=[];for(let i=0;i<streams;i++)workers.push(stream());
+  await Promise.all(workers);
+  clearInterval(ticker);
+  samples.push({t:performance.now(),bytes:totalBytes});
+  if(cancelled)throw new Error("cancelled");
+  if(successes===0||totalBytes===0)throw new Error("download failed");
+  return speedFromSamples(samples,1500);
+}
+function makeBlob(mb){
+  const size=mb*1024*1024, chunk=new Uint8Array(65536);
+  for(let i=0;i<chunk.length;i++)chunk[i]=(i*31+7)%251;
+  const parts=[];let left=size;
+  while(left>0){parts.push(chunk);left-=chunk.length;}
+  return new Blob(parts,{type:"application/octet-stream"});
+}
+async function measureUpload(server,durMs,streams,onProgress){
+  const blob=makeBlob(4);
+  const samples=[{t:performance.now(),bytes:0}];
+  let finishedBytes=0;const inFlight=new Map();
+  let failures=0, successes=0;
+  const start=performance.now(), end=start+durMs;
+  const currentTotal=()=>{let s=finishedBytes;inFlight.forEach(v=>s+=v);return s;};
+  const ticker=setInterval(()=>{
+    samples.push({t:performance.now(),bytes:currentTotal()});
+    onProgress(speedFromSamples(samples,1500),Math.min(1,(performance.now()-start)/durMs));
+  },200);
+  function oneUpload(){
+    return new Promise(resolve=>{
+      const xhr=new XMLHttpRequest();activeXhrs.push(xhr);
+      const key=Symbol();inFlight.set(key,0);
+      xhr.open("POST",ulUrl(server)+"?r="+Math.random(),true);
+      xhr.timeout=Math.max(5000,end-performance.now()+5000);
+      xhr.upload.onprogress=e=>{inFlight.set(key,e.loaded);};
+      xhr.onload=()=>{successes++;finishedBytes+=blob.size;cleanup();resolve();};
+      xhr.onerror=xhr.ontimeout=()=>{failures++;cleanup();resolve();};
+      xhr.onabort=()=>{cleanup();resolve();};
+      function cleanup(){inFlight.delete(key);activeXhrs=activeXhrs.filter(x=>x!==xhr);}
+      xhr.send(blob);
+    });
+  }
+  async function worker(){
+    while(!cancelled&&performance.now()<end){
+      await oneUpload();
+      if(failures>streams*3&&successes===0)break;
+    }
+  }
+  const workers=[];for(let i=0;i<streams;i++)workers.push(worker());
+  await Promise.all(workers);
+  clearInterval(ticker);
+  samples.push({t:performance.now(),bytes:currentTotal()});
+  if(cancelled)throw new Error("cancelled");
+  if(successes===0&&currentTotal()===0)throw new Error("upload failed");
+  return speedFromSamples(samples,1500);
+}
+
+/* ================= UI ================= */
+let currentScreen="home";
+function showScreen(name){
+  currentScreen=name;
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  $("screen-"+name).classList.add("active");
+  document.querySelectorAll("nav button").forEach(b=>
+    b.classList.toggle("active",b.dataset.screen===name));
+  if(name==="history")renderHistory();
+  if(name==="servers")renderServerList();
+  window.scrollTo(0,0);
+}
+window.__handleBack=function(){
+  if(testing){cancelTest();return true;}
+  if(currentScreen!=="home"){showScreen("home");return true;}
+  return false;
+};
+function setGauge(mbps){
+  const frac=mbps<=0?0:Math.min(1,Math.log10(1+mbps)/Math.log10(1001));
+  $("gaugeArc").style.strokeDashoffset=String(393*(1-frac));
+  $("gaugeNum").textContent=fmtSpeed(mbps);
+  $("gaugeUnit").textContent=unitLabel();
+}
+function setPhase(txt,progress){
+  $("phaseLabel").textContent=txt;
+  if(progress!==undefined)$("progressBar").style.width=(progress*100).toFixed(1)+"%";
+}
+function setStatActive(id){
+  ["statPing","statJitter","statDown","statUp"].forEach(x=>
+    $(x).classList.toggle("active",x===id));
+}
+function renderCurrentServer(){
+  const s=serverById(selectedId);
+  $("curCC").textContent=s.cc;
+  $("curServerName").textContent=srvLabel(s);
+  const p=pings[s.id];
+  $("curServerSub").textContent=s.provider+" · "+(settings.auto?t().auto:t().manual)+
+    (p!==undefined&&p!==null?" · "+p+" ms":"");
+}
+function applyTheme(){
+  const dark=settings.theme==="dark"||
+    (settings.theme==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme=dark?"dark":"light";
+}
+function applyI18n(){
+  const L=t();
+  document.documentElement.lang=settings.lang;
+  document.documentElement.dir=settings.lang==="ar"?"rtl":"ltr";
+  document.title=L.title;$("appTitle").textContent=L.title;
+  document.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=L[el.dataset.i18n]||"";});
+  $("btnChangeServer").textContent=L.changeServer;
+  $("btnStart").textContent=lastResult?L.again:L.start;
+  $("btnCancel").textContent=L.cancel;
+  $("btnShare").textContent=L.share;$("btnCopy").textContent=L.copy;
+  $("srvSearch").placeholder=L.searchPh;
+  $("btnRefreshPings").textContent=L.refreshPings;
+  $("btnAddCustom").textContent=L.addBtn;
+  $("btnClearHist").textContent=L.clearHist;
+  const sort=$("srvSort");
+  sort.options[0].text=L.sortPing;sort.options[1].text=L.sortName;sort.options[2].text=L.sortFav;
+  const th=$("setTheme");
+  th.options[0].text=L.themeSystem;th.options[1].text=L.themeDark;th.options[2].text=L.themeLight;
+  const du=$("setDuration");
+  du.options[0].text=L.durFast;du.options[1].text=L.durStandard;du.options[2].text=L.durAccurate;
+  if(!testing)setPhase(lastResult?L.phaseDone:L.ready,lastResult?1:0);
+  renderCountryFilter();renderCurrentServer();renderServerList();renderHistory();renderConn();
+  setGauge(lastResult?lastResult.down:0);
+}
+function renderCountryFilter(){
+  const sel=$("srvCountry"),cur=sel.value;
+  const countries=[...new Map(allServers().map(s=>[s.countryEn,s])).values()];
+  sel.innerHTML='<option value="">'+t().allCountries+"</option>"+
+    countries.map(s=>'<option value="'+s.countryEn+'">'+country(s)+"</option>").join("");
+  sel.value=cur;
+}
+function pingBadge(s){
+  const p=pings[s.id];
+  if(p===undefined)return '<div class="ping none">—<small>ms</small></div>';
+  if(p===null)return '<div class="ping bad">✕<small>'+t().unreachable+"</small></div>";
+  const cls=p<80?"good":p<180?"mid":"bad";
+  return '<div class="ping '+cls+'">'+p+"<small>ms</small></div>";
+}
+function renderServerList(){
+  const q=($("srvSearch").value||"").trim().toLowerCase();
+  const cf=$("srvCountry").value, sort=$("srvSort").value;
+  let list=allServers().filter(s=>{
+    if(cf&&s.countryEn!==cf)return false;
+    if(!q)return true;
+    return (s.cityAr+" "+s.cityEn+" "+s.countryAr+" "+s.countryEn+" "+s.provider)
+      .toLowerCase().includes(q);
+  });
+  const pingVal=s=>{const p=pings[s.id];return (p===undefined||p===null)?1e9:p;};
+  list.sort((a,b)=>{
+    if(sort==="name")return city(a).localeCompare(city(b));
+    if(sort==="fav"){
+      const d=(favorites.has(b.id)?1:0)-(favorites.has(a.id)?1:0);
+      return d!==0?d:pingVal(a)-pingVal(b);
+    }
+    return pingVal(a)-pingVal(b);
+  });
+  $("srvList").innerHTML=list.length?list.map(s=>
+    '<div class="srv'+(s.id===selectedId?" selected":"")+'" data-id="'+s.id+'">'+
+      '<div class="cc">'+s.cc+"</div>"+
+      '<div class="info"><div class="name">'+srvLabel(s)+"</div>"+
+      '<div class="sub">'+s.provider+(s.custom?" · "+t().custom:"")+"</div></div>"+
+      pingBadge(s)+
+      '<button class="star'+(favorites.has(s.id)?" on":"")+'" data-fav="'+s.id+'">★</button>'+
+      (s.custom?'<button class="del" data-del="'+s.id+'">🗑</button>':"")+
+      '<div class="check">'+(s.id===selectedId?"✓":"")+"</div>"+
+    "</div>").join("")
+    :'<div class="empty">'+t().noServers+"</div>";
+  document.querySelectorAll(".srv").forEach(el=>{
+    el.addEventListener("click",e=>{
+      if(e.target.dataset.fav||e.target.dataset.del)return;
+      selectedId=el.dataset.id;store.set("selectedId",selectedId);
+      settings.auto=false;$("autoToggle").checked=false;saveSettings();
+      renderServerList();renderCurrentServer();showScreen("home");
+    });
+  });
+  document.querySelectorAll("[data-fav]").forEach(b=>b.addEventListener("click",()=>{
+    const id=b.dataset.fav;
+    favorites.has(id)?favorites.delete(id):favorites.add(id);
+    store.set("favorites",[...favorites]);renderServerList();
+  }));
+  document.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",()=>{
+    customServers=customServers.filter(s=>s.id!==b.dataset.del);
+    favorites.delete(b.dataset.del);
+    if(selectedId===b.dataset.del)selectedId=BUILTIN_SERVERS[0].id;
+    store.set("customServers",customServers);store.set("selectedId",selectedId);
+    store.set("favorites",[...favorites]);
+    renderCountryFilter();renderServerList();renderCurrentServer();
+  }));
+}
+function renderHistory(){
+  const list=$("histList");
+  $("btnClearHist").style.display=history.length?"block":"none";
+  $("chartCard").style.display=history.length>1?"block":"none";
+  if(!history.length){
+    list.innerHTML='<div class="empty">'+t().emptyHist.replace(/\n/g,"<br>")+"</div>";return;
+  }
+  list.innerHTML=history.map((h,i)=>{
+    const d=new Date(h.ts);
+    return '<div class="hist-item"><div class="top"><span>'+
+      d.toLocaleDateString(settings.lang==="ar"?"ar":"en")+" "+
+      d.toLocaleTimeString(settings.lang==="ar"?"ar":"en",{hour:"2-digit",minute:"2-digit"})+
+      "</span><span>"+h.server+"</span></div>"+
+      '<div class="hist-nums"><span>↓ <b>'+fmtSpeed(h.down)+"</b> "+unitLabel()+"</span>"+
+      "<span>↑ <b>"+fmtSpeed(h.up)+"</b> "+unitLabel()+"</span>"+
+      "<span>"+t().ping+" <b>"+Math.round(h.ping)+"</b> ms</span>"+
+      '<button class="del" data-hdel="'+i+'">🗑</button></div></div>';
+  }).join("");
+  document.querySelectorAll("[data-hdel]").forEach(b=>b.addEventListener("click",()=>{
+    history.splice(Number(b.dataset.hdel),1);store.set("history",history);renderHistory();
+  }));
+  if(history.length>1)drawChart();
+}
+function drawChart(){
+  const c=$("chart"),ctx=c.getContext("2d");
+  const data=[...history].reverse().slice(-20);
+  const max=Math.max(...data.map(h=>Math.max(h.down,h.up)),10)*1.15;
+  ctx.clearRect(0,0,c.width,c.height);
+  const line=(key,color)=>{
+    ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=5;ctx.lineJoin="round";
+    data.forEach((h,i)=>{
+      const x=30+(c.width-60)*(data.length===1?0.5:i/(data.length-1));
+      const y=c.height-25-(c.height-55)*(h[key]/max);
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+  };
+  line("down","#2dd4bf");line("up","#38bdf8");
+}
+let connData=null;
+function renderConn(){
+  const L=t();const chips=[];
+  const nc=navigator.connection;
+  if(nc&&(nc.effectiveType||nc.type))
+    chips.push('<span class="chip">'+L.connType+": <b>"+(nc.type||nc.effectiveType)+"</b></span>");
+  if(connData){
+    if(connData.ip)chips.push('<span class="chip">'+L.ip+": <b dir=\"ltr\">"+connData.ip+"</b></span>");
+    if(connData.isp)chips.push('<span class="chip">'+L.isp+": <b>"+connData.isp+"</b></span>");
+    if(connData.loc)chips.push('<span class="chip">'+L.loc+": <b>"+connData.loc+"</b></span>");
+  }
+  $("connInfo").innerHTML=chips.length?chips.join(""):'<span class="chip">'+L.unknown+"</span>";
+}
+async function loadConn(){
+  try{
+    const res=await fetch("https://ipwho.is/",{cache:"no-store"});
+    const j=await res.json();
+    if(j&&j.success!==false)connData={
+      ip:j.ip,isp:(j.connection&&j.connection.isp)||j.isp||"",
+      loc:[j.city,j.country].filter(Boolean).join("، ")};
+  }catch(e){/* fail silently */}
+  renderConn();
+}
+
+/* ================= Test flow ================= */
+function saveSettings(){store.set("settings",settings);}
+function keepAwake(on){try{window.AndroidBridge&&AndroidBridge.keepAwake(on);}catch(e){}}
+function showError(msg){
+  const box=$("errorBox");
+  box.innerHTML=msg+' <button class="btn-ghost btn-small" id="btnRetry" style="margin-inline-start:8px">'+t().retry+"</button>";
+  box.classList.add("show");
+  $("btnRetry").addEventListener("click",()=>{box.classList.remove("show");startTest();});
+}
+async function startTest(){
+  if(testing)return;
+  testing=true;cancelled=false;lastResult=null;
+  $("errorBox").classList.remove("show");
+  $("btnStart").style.display="none";$("btnCancel").style.display="block";
+  $("resultActions").style.display="none";
+  $("valPing").innerHTML="— <small>ms</small>";$("valJitter").innerHTML="— <small>ms</small>";
+  $("valDown").textContent="—";$("valUp").textContent="—";setGauge(0);
+  keepAwake(true);
+  const dur=DURATIONS[settings.duration]||DURATIONS.standard;
+  try{
+    let server=serverById(selectedId);
+    if(settings.auto){
+      setPhase(t().phaseAuto,0.02);setStatActive(null);
+      await refreshPings();
+      if(cancelled)throw new Error("cancelled");
+      const reachable=allServers().filter(s=>pings[s.id]!==null&&pings[s.id]!==undefined);
+      if(!reachable.length)throw new Error("no-server");
+      reachable.sort((a,b)=>pings[a.id]-pings[b.id]);
+      server=reachable[0];selectedId=server.id;store.set("selectedId",selectedId);
+      renderCurrentServer();
+    }
+    setPhase(t().phasePing,0.05);setStatActive("statPing");
+    const {ping,jitter}=await measurePing(server,9);
+    pings[server.id]=Math.round(ping);store.set("pings",pings);
+    $("valPing").innerHTML=Math.round(ping)+" <small>ms</small>";
+    $("valJitter").innerHTML=jitter.toFixed(1)+" <small>ms</small>";
+    renderCurrentServer();
+
+    setStatActive("statDown");
+    const down=await measureDownload(server,dur.down,dur.streams,(mbps,frac)=>{
+      setGauge(mbps);setPhase(t().phaseDown,0.1+frac*0.42);
+      $("valDown").innerHTML=fmtSpeed(mbps)+" <small>"+unitLabel()+"</small>";
+    });
+    $("valDown").innerHTML=fmtSpeed(down)+" <small>"+unitLabel()+"</small>";
+
+    setStatActive("statUp");setGauge(0);
+    const up=await measureUpload(server,dur.up,dur.streams,(mbps,frac)=>{
+      setGauge(mbps);setPhase(t().phaseUp,0.55+frac*0.42);
+      $("valUp").innerHTML=fmtSpeed(mbps)+" <small>"+unitLabel()+"</small>";
+    });
+    $("valUp").innerHTML=fmtSpeed(up)+" <small>"+unitLabel()+"</small>";
+
+    lastResult={down,up,ping,jitter,server:srvLabel(server),ts:Date.now()};
+    history.unshift(lastResult);history=history.slice(0,100);
+    store.set("history",history);
+    setGauge(down);setPhase(t().phaseDone,1);setStatActive(null);
+    $("resultActions").style.display="flex";
+  }catch(e){
+    if(!cancelled){
+      setPhase(t().ready,0);setGauge(0);setStatActive(null);
+      showError(e&&e.message==="no-server"?t().errAuto:t().errServer);
+    }else{
+      setPhase(t().ready,0);setGauge(0);setStatActive(null);
+    }
+  }finally{
+    testing=false;keepAwake(false);
+    $("btnStart").style.display="block";$("btnCancel").style.display="none";
+    $("btnStart").textContent=lastResult?t().again:t().start;
+  }
+}
+function cancelTest(){
+  cancelled=true;
+  activeControllers.forEach(c=>{try{c.abort();}catch(e){}});
+  activeXhrs.forEach(x=>{try{x.abort();}catch(e){}});
+}
+function resultText(){
+  if(!lastResult)return "";
+  return t().shareText(fmtSpeed(lastResult.down)+" "+unitLabel(),
+    fmtSpeed(lastResult.up)+" "+unitLabel(),
+    Math.round(lastResult.ping),lastResult.jitter.toFixed(1),lastResult.server);
+}
+
+/* ================= Events ================= */
+document.querySelectorAll("nav button").forEach(b=>
+  b.addEventListener("click",()=>showScreen(b.dataset.screen)));
+$("btnChangeServer").addEventListener("click",()=>showScreen("servers"));
+$("btnStart").addEventListener("click",startTest);
+$("btnCancel").addEventListener("click",cancelTest);
+$("btnShare").addEventListener("click",async()=>{
+  const text=resultText();if(!text)return;
+  if(window.AndroidBridge){AndroidBridge.shareText(text);return;}
+  if(navigator.share){try{await navigator.share({text});return;}catch(e){}}
+  try{await navigator.clipboard.writeText(text);}catch(e){}
+});
+$("btnCopy").addEventListener("click",async()=>{
+  const text=resultText();if(!text)return;
+  if(window.AndroidBridge){AndroidBridge.copyText(text);return;}
+  try{await navigator.clipboard.writeText(text);}catch(e){}
+});
+$("autoToggle").addEventListener("change",e=>{
+  settings.auto=e.target.checked;saveSettings();renderCurrentServer();
+});
+$("srvSearch").addEventListener("input",renderServerList);
+$("srvCountry").addEventListener("change",renderServerList);
+$("srvSort").addEventListener("change",renderServerList);
+$("btnRefreshPings").addEventListener("click",async e=>{
+  e.target.disabled=true;e.target.innerHTML='<span class="spin">↻</span> '+t().refreshing;
+  await refreshPings();
+  e.target.disabled=false;e.target.textContent=t().refreshPings;
+  renderCurrentServer();
+});
+$("btnAddCustom").addEventListener("click",async()=>{
+  const name=$("csName").value.trim(),cityV=$("csCity").value.trim(),
+        countryV=$("csCountry").value.trim();
+  let base=$("csUrl").value.trim().replace(/\/+$/,"");
+  const err=$("csError");err.classList.remove("show");
+  if(!name||!cityV||!countryV||!/^https?:\/\/.+/i.test(base)){
+    err.textContent=t().fillAll;err.classList.add("show");return;
+  }
+  if(allServers().some(s=>s.base.replace(/\/+$/,"")===base)){
+    err.textContent=t().customExists;err.classList.add("show");return;
+  }
+  const btn=$("btnAddCustom");btn.disabled=true;btn.textContent=t().validating;
+  // Try backend/ layout first, then root layout.
+  const candidates=[
+    {dlPath:"backend/garbage.php",ulPath:"backend/empty.php",pingPath:"backend/empty.php"},
+    {dlPath:"garbage.php",ulPath:"empty.php",pingPath:"empty.php"}
+  ];
+  let found=null;
+  for(const c of candidates){
+    const probe=Object.assign({base},c);
+    try{await pingOnce(probe,7000);found=c;break;}catch(e){}
+  }
+  btn.disabled=false;btn.textContent=t().addBtn;
+  if(!found){err.textContent=t().customInvalid;err.classList.add("show");return;}
+  const srv=Object.assign({
+    id:"custom-"+Date.now(),cityAr:cityV,cityEn:cityV,countryAr:countryV,countryEn:countryV,
+    cc:(countryV.slice(0,2)||"CU").toUpperCase(),provider:name,base,custom:true},found);
+  customServers.push(srv);store.set("customServers",customServers);
+  selectedId=srv.id;store.set("selectedId",selectedId);
+  settings.auto=false;$("autoToggle").checked=false;saveSettings();
+  $("csName").value=$("csCity").value=$("csCountry").value=$("csUrl").value="";
+  renderCountryFilter();renderServerList();renderCurrentServer();
+});
+$("btnClearHist").addEventListener("click",()=>{
+  if(confirm(t().confirmClear)){history=[];store.set("history",history);renderHistory();}
+});
+$("setUnit").addEventListener("change",e=>{settings.unit=e.target.value;saveSettings();applyI18n();});
+$("setTheme").addEventListener("change",e=>{settings.theme=e.target.value;saveSettings();applyTheme();});
+$("setLang").addEventListener("change",e=>{settings.lang=e.target.value;saveSettings();applyI18n();});
+$("setDuration").addEventListener("change",e=>{settings.duration=e.target.value;saveSettings();});
+
+/* ================= Init ================= */
+$("setUnit").value=settings.unit;$("setTheme").value=settings.theme;
+$("setLang").value=settings.lang;$("setDuration").value=settings.duration;
+$("autoToggle").checked=!!settings.auto;
+applyTheme();applyI18n();loadConn();
+if(window.matchMedia)window.matchMedia("(prefers-color-scheme: dark)")
+  .addEventListener("change",applyTheme);
+</script>
+</body>
+</html>
